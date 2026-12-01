@@ -287,6 +287,24 @@ button:hover {
 }
 
 
+.dashboardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.dashboardHeader h2 {
+    margin: 10px 0;
+}
+#developmentButton {
+    font-size: 14px;
+    padding: 8px 14px;
+}
+
+
+
+
 
 
 

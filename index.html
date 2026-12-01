@@ -13,8 +13,16 @@
         <p>Local Weather Monitoring</p>
     </header>
     <main>
-        <h2>Weather Dashboard</h2>
-<div id="loginPanel">
+
+<div class="dashboardHeader">
+    <h2>Weather Dashboard</h2>
+    <button id="developmentButton"
+        onclick="toggleDevelopmentLogin()">
+        Development Login
+    </button>
+</div>
+<div id="loginPanel" style="display:none;">
+
     <h3>Development Login</h3>
     <input type="email" id="email" placeholder="Email" value="dashboard@weather.ex">
     <input type="password" id="password" placeholder="Password">

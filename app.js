@@ -50,6 +50,8 @@ async function login() {
     		new Date(tokenExpiresAt).toLocaleString());
         document.getElementById("password").value = "";
         document.getElementById("loginPanel").style.display = "none";
+	document.getElementById("developmentButton").textContent =
+    		"Development Logout";
         status.textContent = "Authentication successful";
         await loadStations();
 	startDashboardRefresh();
@@ -68,17 +70,21 @@ async function loadStations() {
         const response = await fetch(
             `${SUPABASE_URL}/rest/v1/weather_stations?select=*&order=station_id`,
             {
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": `Bearer ${accessToken}`
-                }
+	headers: getSupabaseHeaders()
             }
         );
         if (!response.ok) {
             throw new Error(`HTTP error ${response.status}`);
         }
         weatherStations = await response.json();
-        status.textContent = `Supabase connected successfully. Stations found: ${weatherStations.length}`;
+        if (accessToken) {
+    		status.textContent =
+        		`Development mode. Stations found: ${weatherStations.length}`;
+	} else {
+    		status.textContent = weatherStations.length > 0
+        		? "Public weather dashboard"
+        		: "No public weather stations currently available.";
+	}
         selector.replaceChildren();
         weatherStations.forEach(station => {
             const option = document.createElement("option");
@@ -102,10 +108,7 @@ async function loadLatestWeather(stationId, card) {
         const response = await fetch(
             `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.${stationId}&select=*&order=recorded_at.desc&limit=1`,
             {
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": `Bearer ${accessToken}`
-                }
+	headers: getSupabaseHeaders()
             }
         );
         if (!response.ok) {
@@ -360,10 +363,7 @@ async function loadWeatherHistory(stationId, card) {
         const response = await fetch(
             `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.	${stationId}&recorded_at=gte.	${since}&select=recorded_at,air_temp_avg,humidity_avg,wind_speed_avg,wind_gust_max,rainfall_interval,water_temperature&order=recorded_a		t.asc`,
             {
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": `Bearer ${accessToken}`
-                }
+	headers: getSupabaseHeaders()
             }
         );
         if (!response.ok)
@@ -776,10 +776,7 @@ async function fetchTemperatureHistory(stationId, field, hours) {
         const response = await fetch(
             `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.${stationId}&recorded_at=gte.${since}&recorded_at=lt.${until}&select=recorded_at,${field}&order=recorded_at.asc&limit=${pageSize}&offset=${offset}`,
             {
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": `Bearer ${accessToken}`
-                }
+	headers: getSupabaseHeaders()
             }
         );
         if (!response.ok)
@@ -840,8 +837,8 @@ function stopDashboardRefresh() {
 // --------------------------------------------------
 async function refreshDashboard() {
     updateStationStatus();
-    if (!accessToken || dashboardRefreshInProgress)
-        return;
+    if (dashboardRefreshInProgress)
+    	return;
     const selector = document.getElementById("stationSelect");
     const stationId = selector.value;
     const card = document.querySelector("#stationList .station");
@@ -853,10 +850,7 @@ async function refreshDashboard() {
         const response = await fetch(
             `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.${stationId}&select=*&order=recorded_at.desc&limit=1`,
             {
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": `Bearer ${accessToken}`
-                },
+	headers: getSupabaseHeaders(),
                 cache: "no-store"
             }
         );
@@ -1003,10 +997,57 @@ async function renewAccessToken() {
 // --------------------------------------------------
 async function ensureValidAccessToken() {
     if (!accessToken)
-        throw new Error("Not authenticated");
+        return;
     if (Date.now() >= tokenExpiresAt - TOKEN_REFRESH_MARGIN)
         await renewAccessToken();
 }
+
+
+
+// --------------------------------------------------
+// FUNCTION TO TOGGLE DEVELOPMENT LOGIN PANEL
+// --------------------------------------------------
+function toggleDevelopmentLogin() {
+    if (accessToken) {
+        window.location.reload();
+        return;
+    }
+    const panel = document.getElementById("loginPanel");
+    panel.style.display =
+        panel.style.display === "none" ? "block" : "none";
+}
+
+
+
+// --------------------------------------------------
+// FUNCTION TO BUILD SUPABASE REQUEST HEADERS
+// --------------------------------------------------
+function getSupabaseHeaders() {
+    const headers = {
+        "apikey": SUPABASE_KEY
+    };
+    if (accessToken)
+        headers["Authorization"] = `Bearer ${accessToken}`;
+    return headers;
+}
+
+
+
+// --------------------------------------------------
+// INITIALIZE PUBLIC WEATHER DASHBOARD
+// --------------------------------------------------
+document.addEventListener("DOMContentLoaded", async () => {
+    await loadStations();
+    startDashboardRefresh();
+});
+
+
+
+
+
+
+
+
 
 
 
