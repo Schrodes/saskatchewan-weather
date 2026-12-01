@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saskatchewan Weather Stations</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Saskatchewan Weather Stations</h1>
+        <p>Local Weather Monitoring</p>
+    </header>
+    <main>
+        <h2>Weather Dashboard</h2>
+<div id="loginPanel">
+    <h3>Development Login</h3>
+    <input type="email" id="email" placeholder="Email" value="dashboard@weather.ex">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+<p id="connectionStatus">Not logged in</p>
+<div id="stationSelector" style="display:none;">
+    <label for="stationSelect">Weather Station:</label>
+    <select id="stationSelect" onchange="displaySelectedStation()"></select>
+</div>
+<div id="stationList"></div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

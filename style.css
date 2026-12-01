@@ -1,0 +1,295 @@
+
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111827;
+    color: #e5e7eb;
+}
+header {
+    background: #1f2937;
+    padding: 20px;
+    text-align: center;
+}
+header h1 {
+    margin: 0;
+    color: #93c5fd;
+}
+header p {
+    margin: 8px 0 0;
+    color: #9ca3af;
+}
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+#loginPanel {
+    background: #1f2937;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+input, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 5px;
+    font-size: 16px;
+}
+input {
+    background: #374151;
+    color: white;
+    border: 1px solid #4b5563;
+}
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+button:hover {
+    background: #1d4ed8;
+}
+.station {
+    background: #1f2937;
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 10px;
+}
+#stationSelector {
+    background: #1f2937;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+#stationSelector label {
+    font-weight: bold;
+    margin-right: 10px;
+}
+#stationSelect {
+    background: #374151;
+    color: #e5e7eb;
+    border: 1px solid #4b5563;
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 16px;
+    min-width: 220px;
+    cursor: pointer;
+    max-width: 100%;
+}
+.weatherData {
+    margin-top: 15px;
+}
+.weatherTimestamp {
+    color: #9ca3af;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+.weatherGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.weatherCard {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 18px;
+}
+.weatherCard h3 {
+    margin: 0 0 12px;
+    font-size: 17px;
+}
+.weatherCardWide {
+    grid-column: 1 / -1;
+}
+.mainReading {
+    font-size: 36px;
+    font-weight: bold;
+    margin: 8px 0 15px;
+}
+.temperatureColor {
+    color: #f87171;
+}
+.humidityColor {
+    color: #60a5fa;
+}
+.windColor {
+    color: #5eead4;
+}
+.rainColor {
+    color: #93c5fd;
+}
+.readingRow {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-top: 1px solid #374151;
+    font-size: 14px;
+}
+.readingLabel {
+    color: #9ca3af;
+}
+.rainGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+.rainReading {
+    background: #1f2937;
+    border-radius: 8px;
+    padding: 12px;
+}
+.rainValue {
+    color: #93c5fd;
+    font-size: 24px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+@media (max-width: 600px) {
+    .weatherGrid {
+        grid-template-columns: 1fr;
+    }
+    .rainGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.windLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-items: center;
+    gap: 25px;
+}
+.windCompass {
+    text-align: center;
+    width: 100%;
+    max-width: 200px;
+    margin: auto;
+}
+.windCompass svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.compassDirection {
+    color: #5eead4;
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+@media (max-width: 600px) {
+    .windLayout {
+        grid-template-columns: minmax(0, 1fr) 120px;
+        gap: 10px;
+    }
+    .compassDirection {
+        font-size: 16px;
+    }
+}
+
+
+
+.historyGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+}
+.historyCard {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 18px;
+    min-width: 0;
+}
+.historyCard h3 {
+    margin: 0 0 15px;
+    font-size: 17px;
+}
+.chartContainer {
+    position: relative;
+    height: 240px;
+    width: 100%;
+}
+@media (max-width: 800px) {
+    .historyGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+.historyCardWide {
+    grid-column: 1 / -1;
+}
+
+
+.historyHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.historyHeader h3 {
+    margin: 0;
+}
+.historyPeriod {
+    background: #374151;
+    color: #e5e7eb;
+    border: 1px solid #4b5563;
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.historyMessage {
+    color: #9ca3af;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 10px;
+}
+
+
+.stationHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.stationHeader h3 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: #93c5fd;
+}
+.stationStatus {
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.statusOnline {
+    color: #4ade80;
+}
+.statusDelayed {
+    color: #fbbf24;
+}
+.statusOffline {
+    color: #f87171;
+}
+.statusUnknown {
+    color: #9ca3af;
+}
+
+
+
+
+
+
+
+
