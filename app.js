@@ -18,6 +18,7 @@ const STATION_OFFLINE_MINUTES = 30;
 let dashboardRefreshTimer = null;
 let dashboardRefreshInProgress = false;
 let lastDisplayedReading = null;
+let lastDisplayedWater = null;
 let selectedAirTempPeriod = "24";
 let selectedWaterTempPeriod = "24";
 
@@ -102,6 +103,23 @@ async function loadStations() {
 }
 
 
+async function loadLatestWater(stationId) {
+    const station = weatherStations.find(s => s.station_id === stationId);
+    if (!station?.sensors?.water_temperature) return null;
+    await ensureValidAccessToken();
+    const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/water_temperature_readings?station_id=eq.${stationId}&select=recorded_at,water_temperature&order=recorded_at.desc&limit=1`,
+        { headers: getSupabaseHeaders(), cache: "no-store" }
+    );
+    if (!response.ok) throw new Error(`Water temperature HTTP ${response.status}`);
+    return (await response.json())[0] ?? null;
+}
+
+async function safeLatestWater(stationId) {
+    try { return await loadLatestWater(stationId); }
+    catch (error) { console.error(error); return undefined; }
+}
+
 async function loadLatestWeather(stationId, card) {
     try {
 	await ensureValidAccessToken();
@@ -121,10 +139,13 @@ async function loadLatestWeather(stationId, card) {
             weather.textContent = "No weather data available";
         } else {
 	const r = readings[0];
+    const water = await safeLatestWater(stationId);
+    if (!card.isConnected) return;
+    lastDisplayedWater = water ?? null;
 	if (card.isConnected) {
     		lastDisplayedReading = r.recorded_at;
 	}
-	weather.innerHTML = buildWeatherDashboard(r);
+	weather.innerHTML = buildWeatherDashboard(r, lastDisplayedWater);
         }
         card.appendChild(weather);
 	if (card.isConnected)
@@ -156,6 +177,7 @@ function displaySelectedStation() {
     destroyHistoryCharts();
     stationList.replaceChildren();
     lastDisplayedReading = null;
+    lastDisplayedWater = null;
     if (!station) return;
     const card = document.createElement("div");
     card.className = "station";
@@ -178,7 +200,7 @@ function displaySelectedStation() {
 
 
 
-function buildWeatherDashboard(r) {
+function buildWeatherDashboard(r, water) {
     return `
         <div class="weatherTimestamp">
             Last updated: ${new Date(r.recorded_at).toLocaleString("en-CA", {timeZone: "America/Regina"})}
@@ -230,8 +252,9 @@ function buildWeatherDashboard(r) {
             <div class="weatherCard">
                 <h3>Water Temperature</h3>
                 <div class="mainReading humidityColor">
-                    ${formatValue(r.water_temperature, 1, "°C")}
+                    ${formatValue(water?.water_temperature, 1, "°C")}
                 </div>
+                <div class="weatherTimestamp">${water ? "Updated: " + new Date(water.recorded_at).toLocaleString("en-CA", {timeZone: "America/Regina"}) : "No water reading available"}</div>
             </div>
             <div class="weatherCard">
                 <h3>Atmospheric Pressure</h3>
@@ -361,7 +384,7 @@ async function loadWeatherHistory(stationId, card) {
         const start = end - 143 * interval;
         const since = new Date(start).toISOString();
         const response = await fetch(
-            `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.	${stationId}&recorded_at=gte.	${since}&select=recorded_at,air_temp_avg,humidity_avg,wind_speed_avg,wind_gust_max,rainfall_interval,water_temperature&order=recorded_a		t.asc`,
+            `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.${stationId}&recorded_at=gte.${since}&select=recorded_at,air_temp_avg,humidity_avg,wind_speed_avg,wind_gust_max,rainfall_interval,water_temperature&order=recorded_at.asc`,
             {
 	headers: getSupabaseHeaders()
             }
@@ -398,8 +421,13 @@ async function loadWeatherHistory(stationId, card) {
 		windSpeed.push(r?.wind_speed_avg ?? null);
 		windGust.push(r?.wind_gust_max ?? null);
 		rainfall.push(r?.rainfall_interval ?? null);
-		waterTemperature.push(r?.water_temperature ?? null);
+		waterTemperature.push(null);
         }
+        let waterHistory = {labels, values: waterTemperature};
+        let waterHistoryError = "";
+        try { waterHistory = await fetchTemperatureHistory(stationId, "water_temperature", 24); }
+        catch (error) { waterHistoryError = error.message; }
+        if (!card.isConnected) return;
         const history = document.createElement("div");
         history.className = "historyGrid";
 history.innerHTML = `
@@ -457,7 +485,7 @@ history.innerHTML = `
             "Air Temperature", "°C", "#f87171");
         createHistoryChart("humidityChart", labels, humidity,
             "Humidity", "%", "#60a5fa");
-	createHistoryChart("waterTemperatureChart", labels, waterTemperature,
+	createHistoryChart("waterTemperatureChart", waterHistory.labels, waterHistory.values,
     "Water Temperature", "°C", "#38bdf8");
 
 setupTemperaturePeriod(
@@ -466,10 +494,11 @@ setupTemperaturePeriod(
 );
 setupTemperaturePeriod(
     stationId, "waterTempPeriod", "waterTemperatureChart",
-    "waterTempMessage", "water_temperature", labels, waterTemperature
+    "waterTempMessage", "water_temperature", waterHistory.labels, waterHistory.values
 );
 
-	createWindHistoryChart("windChart", labels, windSpeed, windGust);
+	if (waterHistoryError) document.getElementById("waterTempMessage").textContent = `History retrieval failed: ${waterHistoryError}`;
+    createWindHistoryChart("windChart", labels, windSpeed, windGust);
 	createRainfallHistoryChart("rainfallChart", labels, rainfall);
 	restoreTemperaturePeriods();
     } catch (error) {
@@ -735,7 +764,7 @@ selector.addEventListener("change", async () => {
     const hours = Number(selector.value);
         message.textContent = "Loading historical data...";
         try {
-            const data = hours === 24
+            const data = hours === 24 && field !== "water_temperature"
                 ? { labels: originalLabels, values: originalValues }
                 : await fetchTemperatureHistory(stationId, field, hours);
             if (!canvas.isConnected || currentRequest !== requestId)
@@ -769,12 +798,14 @@ async function fetchTemperatureHistory(stationId, field, hours) {
     const start = end - (slotCount - 1) * interval;
     const since = new Date(start).toISOString();
     const until = new Date(end + interval).toISOString();
+    const table = field === "water_temperature" ? "water_temperature_readings" : "weather_readings";
+    const station = weatherStations.find(s => s.station_id === stationId);
     const pageSize = 500;
     let offset = 0;
     let readings = [];
-    while (true) {
+    while (field !== "water_temperature" || station?.sensors?.water_temperature) {
         const response = await fetch(
-            `${SUPABASE_URL}/rest/v1/weather_readings?station_id=eq.${stationId}&recorded_at=gte.${since}&recorded_at=lt.${until}&select=recorded_at,${field}&order=recorded_at.asc&limit=${pageSize}&offset=${offset}`,
+            `${SUPABASE_URL}/rest/v1/${table}?station_id=eq.${stationId}&recorded_at=gte.${since}&recorded_at=lt.${until}&select=recorded_at,${field}&order=recorded_at.asc&limit=${pageSize}&offset=${offset}`,
             {
 	headers: getSupabaseHeaders()
             }
@@ -862,7 +893,11 @@ async function refreshDashboard() {
         if (readings.length === 0)
             return;
         const r = readings[0];
-        if (r.recorded_at === lastDisplayedReading) {
+        const water = await safeLatestWater(stationId);
+        if (!card.isConnected || selector.value !== stationId) return;
+        const waterChanged = water !== undefined && (water?.recorded_at !== lastDisplayedWater?.recorded_at || water?.water_temperature !== lastDisplayedWater?.water_temperature);
+        if (water !== undefined) lastDisplayedWater = water;
+        if (r.recorded_at === lastDisplayedReading && !waterChanged) {
             console.log("Dashboard refresh: No new weather data");
             return;
         }
@@ -907,7 +942,7 @@ async function updateDashboardReadings(stationId, card, r) {
     const weather = card.querySelector(".weatherData");
     if (!weather)
         return;
-    weather.innerHTML = buildWeatherDashboard(r);
+    weather.innerHTML = buildWeatherDashboard(r, lastDisplayedWater);
     lastDisplayedReading = r.recorded_at;
     destroyHistoryCharts();
     const history = card.querySelector(".historyGrid");
